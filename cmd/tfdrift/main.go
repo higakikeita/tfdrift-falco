@@ -9,6 +9,7 @@ import (
 	"syscall"
 
 	"github.com/keitahigaki/tfdrift-falco/pkg/app"
+	buildversion "github.com/keitahigaki/tfdrift-falco/pkg/version"
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )
@@ -32,6 +33,7 @@ var (
 )
 
 func main() {
+	buildversion.Version = version
 	rootCmd := &cobra.Command{
 		Use:   "tfdrift",
 		Short: "Real-time Terraform/OpenTofu drift detection powered by Falco",

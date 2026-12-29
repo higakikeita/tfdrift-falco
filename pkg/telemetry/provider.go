@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/keitahigaki/tfdrift-falco/pkg/version"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
@@ -61,7 +62,7 @@ func DefaultConfig() Config {
 	return Config{
 		Enabled:        false,
 		ServiceName:    "tfdrift-falco",
-		ServiceVersion: "0.9.0",
+		ServiceVersion: version.Version,
 		Environment:    "development",
 		Traces: TracesConfig{
 			Enabled:       true,
