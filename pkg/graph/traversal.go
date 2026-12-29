@@ -382,16 +382,17 @@ func (db *Database) findNodesWithLabels(labels []string) []*Node {
 		return nodes
 	}
 
-	// Start with nodes having the first label
+	// Start with nodes having the first label, then filter by the rest.
+	// Ranging instead of slicing labels[0] / labels[1:] keeps gosec G602
+	// satisfied; len(labels) == 0 already returned above.
 	candidates := make(map[string]*Node)
-	if labelMap := db.nodesByLabel[labels[0]]; labelMap != nil {
-		for id, node := range labelMap {
-			candidates[id] = node
+	for i, label := range labels {
+		if i == 0 {
+			for id, node := range db.nodesByLabel[label] {
+				candidates[id] = node
+			}
+			continue
 		}
-	}
-
-	// Filter by remaining labels
-	for _, label := range labels[1:] {
 		filtered := make(map[string]*Node)
 		for id, node := range candidates {
 			if db.hasLabel(node, label) {
