@@ -31,7 +31,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
 # ============================================
 # Stage 2: Runtime stage
 # ============================================
-FROM alpine:3.24.2
+FROM alpine:3.25.1
 
 # Install runtime dependencies
 RUN apk add --no-cache \
