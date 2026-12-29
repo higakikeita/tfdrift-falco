@@ -62,6 +62,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [lastMessage, setLastMessage] = useState<WSResponse | null>(null);
+  // Latest connect(), for scheduleReconnect which is defined before it.
+  const connectRef = useRef<() => void>(() => {});
 
   // Send message
   const send = useCallback((message: WSMessage) => {
@@ -116,9 +118,8 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
 
 
     reconnectTimeout.current = setTimeout(() => {
-      connect();
+      connectRef.current();
     }, delay);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reconnectAttempts, reconnectDelay]);
 
   // Connect to WebSocket
@@ -178,6 +179,10 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
       scheduleReconnect();
     }
   }, [url, isConnecting, startHeartbeat, stopHeartbeat, scheduleReconnect]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   // Disconnect from WebSocket
   const disconnect = useCallback(() => {
