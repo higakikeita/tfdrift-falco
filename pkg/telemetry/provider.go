@@ -178,9 +178,13 @@ func buildResource(cfg Config) (*resource.Resource, error) {
 		attrs = append(attrs, attribute.String(k, v))
 	}
 
+	// Schemaless on purpose: pinning semconv.SchemaURL here breaks every
+	// time the SDK's default resource moves to a newer schema version
+	// (conflicting Schema URL on Merge, as in #417). The attribute keys
+	// are stable; the schema version is the SDK's business.
 	return resource.Merge(
 		resource.Default(),
-		resource.NewWithAttributes(semconv.SchemaURL, attrs...),
+		resource.NewSchemaless(attrs...),
 	)
 }
 
