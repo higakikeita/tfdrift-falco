@@ -66,8 +66,6 @@ export function useThrottle<T>(value: T, limit: number = 100): T {
 export function useMemoizedFilter<T>(
   items: T[],
   filterFn: (item: T) => boolean,
-  // Kept for API compatibility; filterFn identity drives memoization.
-  _dependencies: readonly unknown[] = []
 ): T[] {
   const memoizedFilterFn = useCallback(
     (item: T) => filterFn(item),
@@ -85,8 +83,6 @@ export function useMemoizedFilter<T>(
 export function useMemoizedSort<T>(
   items: T[],
   compareFn: (a: T, b: T) => number,
-  // Kept for API compatibility; compareFn identity drives memoization.
-  _dependencies: readonly unknown[] = []
 ): T[] {
   const memoizedCompareFn = useCallback(
     (a: T, b: T) => compareFn(a, b),
