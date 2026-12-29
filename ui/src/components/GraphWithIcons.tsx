@@ -115,10 +115,12 @@ export const GraphWithIcons: React.FC<GraphWithIconsProps> = ({
       }
     });
 
-    // Initial position update
-    setTimeout(() => updateIconPositions(cy), 100);
+    // Initial position update. Clear the timer on cleanup so it cannot
+    // fire after unmount/teardown (window is not defined in tests, #390).
+    const initialUpdateTimer = setTimeout(() => updateIconPositions(cy), 100);
 
     return () => {
+      clearTimeout(initialUpdateTimer);
       cy.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
