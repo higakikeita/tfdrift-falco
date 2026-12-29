@@ -204,9 +204,11 @@ export function useWebSocket(options: UseWebSocketOptions = {}): UseWebSocketRet
     setIsConnecting(false);
   }, [reconnectAttempts, stopHeartbeat]);
 
-  // Auto-connect on mount
+  // Auto-connect on mount. Connecting is synchronizing with an external
+  // system; the isConnecting state flip inside connect() is intentional.
   useEffect(() => {
     if (autoConnect) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       connect();
     }
 
