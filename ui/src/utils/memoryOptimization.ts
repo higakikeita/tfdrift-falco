@@ -66,12 +66,12 @@ export function useThrottle<T>(value: T, limit: number = 100): T {
 export function useMemoizedFilter<T>(
   items: T[],
   filterFn: (item: T) => boolean,
-  dependencies: readonly unknown[] = []
+  // Kept for API compatibility; filterFn identity drives memoization.
+  _dependencies: readonly unknown[] = []
 ): T[] {
   const memoizedFilterFn = useCallback(
     (item: T) => filterFn(item),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filterFn, ...dependencies]
+    [filterFn]
   );
 
   return useMemo(() => {
@@ -85,12 +85,12 @@ export function useMemoizedFilter<T>(
 export function useMemoizedSort<T>(
   items: T[],
   compareFn: (a: T, b: T) => number,
-  dependencies: readonly unknown[] = []
+  // Kept for API compatibility; compareFn identity drives memoization.
+  _dependencies: readonly unknown[] = []
 ): T[] {
   const memoizedCompareFn = useCallback(
     (a: T, b: T) => compareFn(a, b),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [compareFn, ...dependencies]
+    [compareFn]
   );
 
   return useMemo(() => {
@@ -194,17 +194,13 @@ export function usePerformanceMonitor() {
   const startTimeRef = useRef<number | null>(null);
   const [renderCount, setRenderCount] = React.useState(0);
 
-  if (startTimeRef.current === null) {
-    // eslint-disable-next-line react-hooks/purity -- performance.now() in ref init is safe, only runs once
-    startTimeRef.current = performance.now();
-  }
-  renderCountRef.current++;
-
   useEffect(() => {
-    const endTime = performance.now();
-    startTimeRef.current = endTime;
+    if (startTimeRef.current === null) {
+      startTimeRef.current = performance.now();
+    }
+    renderCountRef.current++;
     setRenderCount(renderCountRef.current);
-  }, []);
+  });
 
   return {
     renderCount,
