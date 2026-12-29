@@ -1,6 +1,6 @@
 # TFDrift-Falco
 
-**Falcoを活用したリアルタイムTerraformドリフト検知**
+**Falcoで「変化を証明する」Terraformインフラのための証拠ツール**
 
 [![Version](https://img.shields.io/badge/version-0.14.0-blue)](https://github.com/higakikeita/tfdrift-falco/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -17,14 +17,28 @@
 
 ## TFDrift-Falcoとは？
 
-TFDrift-Falcoは、AWS・GCP・Azureにまたがるインフラのドリフトを**リアルタイム**で検知するツールです。Falcoのランタイムセキュリティ監視とTerraformステート比較を組み合わせ、定期スキャンでは得られない「**誰が**、**いつ**、**何を**変更したか」を変更の瞬間に捕捉します。
+TFDrift-Falcoは**変化の証明**のためのツールです。Terraformは「あるべき状態」を宣言し、クラウドは「実際の状態」を示し、Falcoは実行時に「何が起きたか」を目撃します。TFDrift-Falcoはこの3つを結びつけ、変更を後から再構成できるようにします。検知するだけでなく、**証明する**こと——何が、誰によって、いつ変わり、宣言とどう違うのか——が役割です。
 
 ```
 AWSコンソールでセキュリティグループを変更
-  → FalcoがCloudTrailイベントをリアルタイムで検知
-    → TFDrift-FalcoがTerraformステートと比較
-      → ユーザー情報と変更詳細を含む即時アラート
+  → FalcoがCloudTrailイベントをリアルタイムで捕捉（目撃者）
+    → TFDrift-Falcoが実状態とTerraformステートを比較（宣言）
+      → 証拠つきの判定：実行者、時刻、リソース、正確な差分
 ```
+
+### 検知と証明は違う
+
+定期スキャンは「現実と宣言が食い違っている」ことしか言えません。誰が先に動いたのか、その差分が承認済みの変更なのか、緊急対応なのか、攻撃なのかは分かりません。証明には証拠の連鎖が必要です。
+
+| 連鎖の環 | 出典 |
+|---|---|
+| 宣言された状態 | Terraform / OpenTofuステート |
+| 観測された状態 | クラウド上の実リソース探索 |
+| 実行時イベント | Falco（CloudTrail / Audit Log / Activity Logプラグイン） |
+| 実行者と時刻 | イベント上のIAMユーザー、APIキー、サービスアカウント |
+| 判定 | 未管理・欠落・変更——属性レベルの差分つき |
+
+環が欠けている場合は、推測で埋めずにそう明示します。対応範囲はクラウドごとの中核リソースタイプに限られ、Azureは現時点でイベント検知のみです。判定の強さは証拠の強さまでで、その限界も出力の一部です。
 
 ---
 

@@ -1,6 +1,6 @@
 # TFDrift-Falco
 
-**Real-time Terraform Drift Detection powered by Falco**
+**Proof of change for Terraform infrastructure, powered by Falco**
 
 [![Version](https://img.shields.io/badge/version-0.14.0-blue)](https://github.com/higakikeita/tfdrift-falco/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -17,14 +17,28 @@
 
 ## What is TFDrift-Falco?
 
-TFDrift-Falco detects infrastructure drift **in real-time** across AWS, GCP, and Azure by combining Falco's runtime security monitoring with Terraform state comparison. Unlike periodic scan tools, it catches changes **the moment they happen** and tells you not just *what* changed, but *who* did it and *when*.
+TFDrift-Falco is a **proof-of-change** tool. Terraform declares what *should* exist; the cloud shows what *actually* exists; Falco witnesses *what happened* at runtime. TFDrift-Falco binds those three together so a change can be reconstructed after the fact — not just detected, but **proven**: what changed, who changed it, when, and how the result differs from the declared state.
 
 ```
 Someone modifies a security group via AWS Console
-  → Falco captures CloudTrail event in real-time
-    → TFDrift-Falco compares with Terraform state
-      → Instant alert with user identity and change details
+  → Falco captures the CloudTrail event in real-time (the witness)
+    → TFDrift-Falco compares live state against Terraform state (the declaration)
+      → A verdict with evidence: actor, time, resource, and the exact difference
 ```
+
+### Detection is not proof
+
+A periodic scan can tell you that reality and declaration disagree. It cannot tell you who moved first, or whether the difference was an approved change, an emergency fix, or an attacker. Proof needs an evidence chain:
+
+| Link in the chain | Source |
+|---|---|
+| Declared state | Terraform / OpenTofu state |
+| Observed state | Live cloud resource discovery |
+| Runtime event | Falco (CloudTrail / Audit Log / Activity Log plugins) |
+| Actor and time | IAM identity, API key, or service account on the event |
+| Verdict | Unmanaged, missing, or modified — with the attribute-level difference |
+
+Where a link is missing, TFDrift-Falco says so instead of guessing: coverage is implemented for a core set of resource types per cloud (see [Provider Capabilities](#provider-capabilities)), and Azure is event-detection only today. A verdict is only as strong as its evidence, and the limits are part of the output.
 
 ---
 
