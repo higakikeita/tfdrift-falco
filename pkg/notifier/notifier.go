@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/keitahigaki/tfdrift-falco/pkg/config"
 	"github.com/keitahigaki/tfdrift-falco/pkg/diff"
@@ -17,9 +18,14 @@ import (
 )
 
 // Manager manages notification delivery.
+// defaultWebhookTimeout bounds a single webhook delivery so a stalled
+// endpoint cannot block notification delivery indefinitely.
+const defaultWebhookTimeout = 10 * time.Second
+
 type Manager struct {
 	cfg       config.NotificationsConfig
 	formatter *diff.Formatter
+	client    *http.Client
 }
 
 // NewManager creates a new notification manager
@@ -29,6 +35,7 @@ func NewManager(cfg config.NotificationsConfig) (*Manager, error) {
 	return &Manager{
 		cfg:       cfg,
 		formatter: formatter,
+		client:    &http.Client{Timeout: defaultWebhookTimeout},
 	}, nil
 }
 
@@ -232,7 +239,20 @@ func (m *Manager) sendWebhook(url string, payload interface{}) error {
 		return fmt.Errorf("failed to marshal payload: %w", err)
 	}
 
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
+	ctx, cancel := context.WithTimeout(context.Background(), defaultWebhookTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("failed to create webhook request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	client := m.client
+	if client == nil {
+		client = &http.Client{Timeout: defaultWebhookTimeout}
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("failed to send webhook: %w", err)
 	}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"time"
 
 	log "github.com/sirupsen/logrus"
 )
@@ -91,7 +92,7 @@ func NewAzureRMBackend(cfg AzureRMBackendConfig) (*AzureRMBackend, error) {
 		blobName:           cfg.BlobName,
 		accessKey:          cfg.AccessKey,
 		sasToken:           cfg.SASToken,
-		httpClient:         &http.Client{},
+		httpClient:         &http.Client{Timeout: 30 * time.Second},
 	}, nil
 }
 
