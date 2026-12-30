@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/keitahigaki/tfdrift-falco/pkg/config"
@@ -63,6 +64,13 @@ func (m *Manager) Send(alert *types.DriftAlert) error {
 		span.AddEvent("sending_discord")
 		if err := m.sendDiscord(alert); err != nil {
 			errors = append(errors, fmt.Errorf("discord: %w", err))
+		}
+	}
+
+	if m.cfg.Webhook.Enabled {
+		span.AddEvent("sending_webhook")
+		if err := m.sendGenericWebhook(alert); err != nil {
+			errors = append(errors, fmt.Errorf("webhook: %w", err))
 		}
 	}
 
@@ -203,7 +211,7 @@ func (m *Manager) sendFalcoOutput(alert *types.DriftAlert) error {
 			alert.ResourceType, alert.ResourceName, alert.Attribute,
 			alert.OldValue, alert.NewValue,
 			alert.UserIdentity.UserName, alert.ResourceID),
-		"priority": m.mapSeverityToPriority(alert.Severity),
+		"priority": m.falcoPriority(alert.Severity),
 		"rule":     "Terraform Drift Detection",
 		"time":     alert.Timestamp,
 		"output_fields": map[string]interface{}{
@@ -232,8 +240,33 @@ func (m *Manager) sendFalcoOutput(alert *types.DriftAlert) error {
 	return nil
 }
 
+// sendGenericWebhook delivers the alert to the configured generic webhook
+// with the configured headers and a stable payload contract.
+func (m *Manager) sendGenericWebhook(alert *types.DriftAlert) error {
+	if m.cfg.Webhook.URL == "" {
+		return fmt.Errorf("webhook enabled but url is empty")
+	}
+	payload := map[string]interface{}{
+		"event":         "terraform_drift_detected",
+		"severity":      alert.Severity,
+		"resource_type": alert.ResourceType,
+		"resource_name": alert.ResourceName,
+		"resource_id":   alert.ResourceID,
+		"attribute":     alert.Attribute,
+		"old_value":     alert.OldValue,
+		"new_value":     alert.NewValue,
+		"user_name":     alert.UserIdentity.UserName,
+		"timestamp":     alert.Timestamp,
+	}
+	return m.sendWebhookWithHeaders(m.cfg.Webhook.URL, payload, m.cfg.Webhook.Headers)
+}
+
 // sendWebhook sends a generic webhook
 func (m *Manager) sendWebhook(url string, payload interface{}) error {
+	return m.sendWebhookWithHeaders(url, payload, nil)
+}
+
+func (m *Manager) sendWebhookWithHeaders(url string, payload interface{}, headers map[string]string) error {
 	jsonData, err := json.Marshal(payload)
 	if err != nil {
 		return fmt.Errorf("failed to marshal payload: %w", err)
@@ -247,6 +280,9 @@ func (m *Manager) sendWebhook(url string, payload interface{}) error {
 		return fmt.Errorf("failed to create webhook request: %w", err)
 	}
 	req.Header.Set("Content-Type", "application/json")
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
 
 	client := m.client
 	if client == nil {
@@ -279,4 +315,15 @@ func (m *Manager) mapSeverityToPriority(severity string) string {
 	}
 
 	return "Info"
+}
+
+// falcoPriority returns the configured Falco output priority when set to a
+// valid Falco priority, otherwise it derives one from the alert severity.
+func (m *Manager) falcoPriority(severity string) string {
+	for _, p := range []string{"Emergency", "Alert", "Critical", "Error", "Warning", "Notice", "Info", "Debug"} {
+		if strings.EqualFold(m.cfg.FalcoOutput.Priority, p) {
+			return p
+		}
+	}
+	return m.mapSeverityToPriority(severity)
 }
