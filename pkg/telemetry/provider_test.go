@@ -3,6 +3,7 @@ package telemetry
 import (
 	"testing"
 
+	"github.com/keitahigaki/tfdrift-falco/pkg/version"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -10,7 +11,7 @@ import (
 func TestDefaultConfig(t *testing.T) {
 	cfg := DefaultConfig()
 	assert.Equal(t, "tfdrift-falco", cfg.ServiceName)
-	assert.Equal(t, "0.9.0", cfg.ServiceVersion)
+	assert.Equal(t, version.Version, cfg.ServiceVersion)
 	assert.Equal(t, "development", cfg.Environment)
 	assert.False(t, cfg.Enabled)
 	assert.True(t, cfg.Traces.Enabled)
