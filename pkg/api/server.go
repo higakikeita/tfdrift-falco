@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"time"
 
@@ -204,15 +205,26 @@ func (s *Server) Start(ctx context.Context) error {
 	log.Infof("WebSocket URL: ws://localhost%s/ws", addr)
 	log.Infof("SSE Stream URL: http://localhost%s/api/v1/stream", addr)
 
-	// Start the server in a goroutine
+	// Bind first so a port conflict returns an error to the caller
+	// instead of terminating the process from a goroutine.
+	listener, err := net.Listen("tcp", addr)
+	if err != nil {
+		return fmt.Errorf("API server listen on %s: %w", addr, err)
+	}
+
+	errCh := make(chan error, 1)
 	go func() {
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("API server error: %v", err)
+		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
+			errCh <- err
 		}
 	}()
 
-	// Wait for context cancellation
-	<-ctx.Done()
+	// Wait for context cancellation or a serve failure
+	select {
+	case err := <-errCh:
+		return fmt.Errorf("API server error: %w", err)
+	case <-ctx.Done():
+	}
 	log.Info("Shutting down API server...")
 
 	// Graceful shutdown with timeout
