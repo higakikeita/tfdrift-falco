@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { renderReleaseBody } from '@/lib/release-body'
 
 interface Release {
   id: number
@@ -110,14 +111,10 @@ function ReleaseCard({ release }: { release: Release }) {
       <div className="prose prose-invert max-w-none mb-4">
         <div 
           className="text-slate-300 text-sm leading-relaxed"
-          dangerouslySetInnerHTML={{ 
-            __html: release.body
-              ? release.body
-                  .replace(/^### /gm, '<h3 class="text-lg font-semibold text-white mt-4 mb-2">')
-                  .replace(/^## /gm, '<h2 class="text-xl font-semibold text-white mt-6 mb-3">')
-                  .replace(/^# /gm, '<h1 class="text-2xl font-bold text-white mt-8 mb-4">')
-                  .replace(/\n/g, '<br />')
-              : 'No description provided'
+          dangerouslySetInnerHTML={{
+            // renderReleaseBody HTML-escapes the untrusted release body
+            // before adding our own heading/<br /> tags (see lib/release-body.ts).
+            __html: renderReleaseBody(release.body)
           }}
         />
       </div>
