@@ -9,6 +9,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/keitahigaki/tfdrift-falco/pkg/api/broadcaster"
+	"github.com/keitahigaki/tfdrift-falco/pkg/api/origins"
 	"github.com/keitahigaki/tfdrift-falco/pkg/version"
 	log "github.com/sirupsen/logrus"
 )
@@ -39,35 +40,13 @@ func checkOrigin(r *http.Request) bool {
 		return true
 	}
 
-	// Production: check against allowed origins
-	allowedOrigins := getAllowedOrigins()
-	for _, allowed := range allowedOrigins {
-		if origin == allowed {
-			return true
-		}
+	// Production: check against the shared allowed origins
+	if origins.IsAllowed(origin) {
+		return true
 	}
 
 	log.Warnf("Rejected WebSocket connection from unauthorized origin: %s", origin)
 	return false
-}
-
-// getAllowedOrigins reads allowed origins from environment variable or uses defaults
-func getAllowedOrigins() []string {
-	originsStr := os.Getenv("ALLOWED_ORIGINS")
-	if originsStr == "" {
-		// Default to same-origin in production
-		return []string{
-			"http://localhost",
-			"http://127.0.0.1",
-		}
-	}
-
-	// Parse comma-separated origins
-	origins := strings.Split(originsStr, ",")
-	for i, origin := range origins {
-		origins[i] = strings.TrimSpace(origin)
-	}
-	return origins
 }
 
 var upgrader = newUpgrader()

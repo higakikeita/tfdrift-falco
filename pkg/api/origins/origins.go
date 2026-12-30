@@ -1,0 +1,55 @@
+// Package origins is the single source of truth for allowed browser
+// origins, shared by HTTP CORS and the WebSocket upgrader.
+package origins
+
+import (
+	"os"
+	"strings"
+)
+
+// EnvVar is the documented environment variable for allowed origins
+// (comma-separated).
+const EnvVar = "TFDRIFT_ALLOWED_ORIGINS"
+
+// legacyEnvVar was previously read only by the WebSocket upgrader; it is
+// still honored as a fallback so existing deployments keep working.
+const legacyEnvVar = "ALLOWED_ORIGINS"
+
+// DefaultOrigins are the localhost development origins used when neither
+// environment variable is set.
+var DefaultOrigins = []string{
+	"http://localhost:5173",
+	"http://localhost:3000",
+	"http://localhost:8080",
+	"http://localhost",
+	"http://127.0.0.1",
+}
+
+// Allowed returns the configured allowed origins, or the defaults.
+func Allowed() []string {
+	env := os.Getenv(EnvVar)
+	if env == "" {
+		env = os.Getenv(legacyEnvVar)
+	}
+	if env == "" {
+		return append([]string(nil), DefaultOrigins...)
+	}
+	parts := strings.Split(env, ",")
+	origins := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			origins = append(origins, p)
+		}
+	}
+	return origins
+}
+
+// IsAllowed reports whether origin is in the allowed list.
+func IsAllowed(origin string) bool {
+	for _, allowed := range Allowed() {
+		if origin == allowed {
+			return true
+		}
+	}
+	return false
+}
