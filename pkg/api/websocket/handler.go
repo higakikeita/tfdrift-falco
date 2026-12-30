@@ -127,7 +127,7 @@ func TestCheckOriginFunc(r *http.Request) bool {
 
 // TestGetAllowedOriginsFunc is exported for testing the getAllowedOrigins logic
 func TestGetAllowedOriginsFunc() []string {
-	return getAllowedOrigins()
+	return origins.Allowed()
 }
 
 // TestNewUploaderFunc is exported for testing the newUpgrader logic
