@@ -26,12 +26,19 @@ var DefaultOrigins = []string{
 
 // Allowed returns the configured allowed origins, or the defaults.
 func Allowed() []string {
+	return AllowedWithDefaults(DefaultOrigins)
+}
+
+// AllowedWithDefaults returns the configured allowed origins, or the
+// transport-specific defaults when nothing is configured. Configuration
+// always wins and applies identically to every transport.
+func AllowedWithDefaults(defaults []string) []string {
 	env := os.Getenv(EnvVar)
 	if env == "" {
 		env = os.Getenv(legacyEnvVar)
 	}
 	if env == "" {
-		return append([]string(nil), DefaultOrigins...)
+		return append([]string(nil), defaults...)
 	}
 	parts := strings.Split(env, ",")
 	origins := make([]string, 0, len(parts))

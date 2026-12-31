@@ -9,7 +9,9 @@ import (
 // Origins can be set via TFDRIFT_ALLOWED_ORIGINS environment variable (comma-separated).
 // Defaults to localhost development origins if not set.
 func NewCORS() *cors.Cors {
-	allowed := origins.Allowed()
+	allowed := origins.AllowedWithDefaults([]string{
+		"http://localhost:5173", "http://localhost:3000", "http://localhost:8080",
+	})
 	return cors.New(cors.Options{
 		AllowedOrigins:   allowed,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
