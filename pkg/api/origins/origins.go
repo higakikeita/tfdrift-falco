@@ -17,10 +17,9 @@ const legacyEnvVar = "ALLOWED_ORIGINS"
 
 // DefaultOrigins are the localhost development origins used when neither
 // environment variable is set.
+// Development servers on other ports must opt in explicitly via
+// TFDRIFT_ALLOWED_ORIGINS; the defaults stay same-origin only.
 var DefaultOrigins = []string{
-	"http://localhost:5173",
-	"http://localhost:3000",
-	"http://localhost:8080",
 	"http://localhost",
 	"http://127.0.0.1",
 }
